@@ -36,6 +36,5 @@ eclipse.jdt.ls/
 # 版本控制
 .jj/
 auto-save-list/
-/.gitignore
 /history
 /places

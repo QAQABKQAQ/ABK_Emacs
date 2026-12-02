@@ -53,13 +53,13 @@
 ;; 文件被外部修改时-自动刷新
 (global-auto-revert-mode 1)
 ;; 自动补全括号
-(electric-pair-local-mode 1)
+(electric-pair-mode 1)
 ;; 选中 文字 后 直接输入会替换选区内容
 (delete-selection-mode 1)
 ;; 用y/n 替换 yes/no
 (setq use-short-answers t)
 ;; 不再生成foo~以及foo#
-(setq make-backup-files nil auto-save-default nil)
+;; (setq make-backup-files nil auto-save-default nil)
 (add-hook 'prog-mode-hook #' display-line-numbers-mode)
 
 
@@ -78,11 +78,17 @@
 
   )
 
+;; 引擎
 (use-package yasnippet
   :ensure t
   :config
   (yas-global-mode 1)
  )
+
+;; 模板
+(use-package yasnippet-snippets
+  :ensure t
+  :after yasnippet)
 
 
 (use-package lsp-ui
@@ -117,7 +123,7 @@
   (treesit-auto-add-to-auto-mode-alist 'all)
   (global-treesit-auto-mode))
 (add-hook 'rust-ts-mode-hook #'lsp-deferred)
-(add-hook 'typescript-mode-hook #'lsp-deferred)
+(add-hook 'typescript-ts-mode-hook #'lsp-deferred)
 (add-hook 'tsx-ts-mode-hook #'lsp-deferred)
 
 
@@ -225,3 +231,9 @@
   :if (memq window-system '(mac ns))
   :config (exec-path-from-shell-initialize)
   )
+
+;; 保存时自动格式化
+(use-package apheleia
+  :ensure t
+  :config
+  (apheleia-global-mode 1))
