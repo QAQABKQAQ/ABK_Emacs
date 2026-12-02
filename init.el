@@ -64,7 +64,6 @@
 
 
 
-
 (use-package lsp-mode
   :ensure t
   :init ;; init 插件加载之前就需要进行执行
@@ -83,7 +82,7 @@
   :ensure t
   :config
   (yas-global-mode 1)
- )
+  )
 
 ;; 模板
 (use-package yasnippet-snippets
@@ -91,6 +90,10 @@
   :after yasnippet)
 
 
+;; 记录一些操作
+;; C-c l h g lsp-ui-doc-glance 右上角弹出悬浮窗显示文档
+;; C-c l h h 下方打开一个新的窗口显示完整的文档
+;; C-c l h s 显示函数的参数列表
 (use-package lsp-ui
   :ensure t
   ;; lsp-ui的变量赋值
