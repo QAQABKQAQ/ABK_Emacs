@@ -33,6 +33,38 @@
 ;; 光标到新的一行
 (setq duplicate-line-final-position 1)
 
+;; 关闭锁文件(.#****)的生成，这玩意烦人
+(setq create-lockfiles nil)
+
+;; 其他的两个文件 *~ 备份文件以及 #*# 自动保存文件 存放到emacs的配置目录下
+(let ((dir (expand-file-name "backups/" user-emacs-directory)))
+  (make-directory dir t)
+  (setq backup-directory-alist `(("." . ,dir))
+	auto-save-file-name-transforms `((".*" ,dir t)))
+  )
+
+
+;; M-x 历史
+(savehist-mode 1)
+;; 最近打开的文件
+(recentf-mode 1)
+;; 重新打开文件时回到上次的光标位置
+(save-place-mode 1)
+;; 文件被外部修改时-自动刷新
+(global-auto-revert-mode 1)
+;; 自动补全括号
+(electric-pair-local-mode 1)
+;; 选中 文字 后 直接输入会替换选区内容
+(delete-selection-mode 1)
+;; 用y/n 替换 yes/no
+(setq use-short-answers t)
+;; 不再生成foo~以及foo#
+(setq make-backup-files nil auto-save-default nil)
+(add-hook 'prog-mode-hook #' display-line-numbers-mode)
+
+
+
+
 (use-package lsp-mode
   :ensure t
   :init ;; init 插件加载之前就需要进行执行
@@ -58,9 +90,9 @@
   ;; lsp-ui的变量赋值
   :custom
   (lsp-ui-doc-enable t)
-  (lsp-ui-doc-show-with-cursor t)
+  (lsp-ui-doc-show-with-cursor nil)
   (lsp-ui-imenu-auto-refresh t)
-  (lsp-ui-sideline-show-hover t)
+  (lsp-ui-sideline-show-hover nil)
   (lsp-ui-sideline-show-code-actions t)
   (lsp-ui-sideline-update-mode 'point)
   (lsp-ui-peek-enable t)
@@ -77,40 +109,19 @@
   :mode "\\.svelte\\'"
   :hook (svelte-mode . lsp-deferred))
 
-(use-package rust-mode
-  :ensure t
-  :mode "\\.rs\\'"
-  :hook ((rust-mode . lsp-deferred)
-	 (rust-ts-mode . lsp-deferred)))
-(use-package typescript-mode
-  :ensure t
-  :mode "\\.ts\\'"
-  :hook (typescript-mode . lsp-deferred))
-(use-package tree-sitter
-  :ensure t)
 
-(use-package tree-sitter-langs
-  :ensure t
-  :after tree-sitter
-  :demand t ;; 立即加载
+(use-package treesit-auto
+  :ensure t;
+  :custom (treesit-auto-install 'prompt)
   :config
-  (require 'tree-sitter-hl);; 启用语法高亮
-  ;; 将diff-mode 从 tree-sitter-major-mode-language-table 哈希里面删除
-  (remhash 'diff-mode tree-sitter-major-mode-language-table)
-  ;; 钩子: 缓冲区触发tree-sitter-after-on-hook后开启tree-sitter-hl-mode高亮
-  (add-hook 'tree-sitter-after-on-hook #'tree-sitter-hl-mode)
-  ;; (全局)为支持tree-sitter的缓冲区启用
-  (global-tree-sitter-mode 1)
-  )
+  (treesit-auto-add-to-auto-mode-alist 'all)
+  (global-treesit-auto-mode))
+(add-hook 'rust-ts-mode-hook #'lsp-deferred)
+(add-hook 'typescript-mode-hook #'lsp-deferred)
+(add-hook 'tsx-ts-mode-hook #'lsp-deferred)
 
-(require 'tree-sitter)
-(require 'tree-sitter-langs)
-(require 'tree-sitter-hl)
-(global-tree-sitter-mode 1)
-(tree-sitter-require 'rust)
-;; 语言解析开始，钩子触发高亮
-(add-hook 'tree-sitter-after-on-hook
-	   #'tree-sitter-hl-mode)
+
+
 
 ;; 跳转保存
 (use-package flycheck
@@ -123,25 +134,10 @@
 
 
 ;; C-h . copy报错到剪贴板中
-(defun abk/copy-local-help ()
-  (interactive) ;; 声明此函数为一个命令
-  (if (and (bound-and-true-p flycheck-mode) ;; 检测flycheck是否开启，开启的话返回真
-	   (flycheck-overlay-errors-at (point)) ;; 查询当前(point)位置有无flycheck的报错，有的话返回真
-	   (flycheck-overlay-errors-at (point)));; 如果即开启又有报错则使用flycheck本身的复制
-      (let ((help (help-at-pt-kbd-string)) ;; 定义help 为help-at-pt-kbd-string的结果
-	    )
-	(if help ;; 判断有无内容
-	    (progn ;; 多个表达式打包成一个
-	      (kill-new help) ;; kill-new 会把文字放入 kill ring 剪贴板中，这里将help里面的值存到剪贴板中
-	      (message "No help at point")) ;; 底部显示文字
-	  ))
-      )
-  )
-(global-set-key (kbd "C-h .") #'abk/copy-local-help)
+(global-set-key (kbd "C-h .") #'flycheck-copy-errors-as-kill)
 
 
 (use-package which-key
-  :ensure t
   :config
   (which-key-mode))
 
@@ -162,10 +158,14 @@
 
 
 (use-package vterm
-  :ensure t)
+  :ensure t
+  :bind (("C-c t" . vterm)))
 
 (use-package ace-window
-  :ensure t)
+  :ensure t
+  :bind (("M-o" . ace-window))
+  )
+
 
 (use-package kanagawa-themes
   :ensure t
@@ -205,3 +205,23 @@
          ("C-c s" . consult-ripgrep) ; 查整个项目内容
          ("C-c i" . consult-imenu)   ; 查当前文件的函数等定义
          ("C-x b" . consult-buffer))) ; 查找并切换缓冲区
+
+;; marginalia 在候选项旁边显示说明
+(use-package marginalia
+  :ensure t
+  :init (marginalia-mode))
+
+;; embark 在任何候选项上按一个键调出相关操作
+(use-package embark
+  :ensure t
+  :bind (("C-." . embark-act)))
+(use-package embark-consult
+  :ensure t)
+
+
+;; shell得PATH，Emacs可能拿不到
+(use-package exec-path-from-shell
+  :ensure t
+  :if (memq window-system '(mac ns))
+  :config (exec-path-from-shell-initialize)
+  )
